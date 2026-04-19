@@ -6,6 +6,15 @@ import { interviewData } from "@/data/interviewData";
 export default function InterviewBuilder() {
     const [currentStep, setCurrentStep] = useState(0);
     const [answers, setAnswers] = useState<Record<number, Record<string, string>>>({});
+    const [customModes, setCustomModes] = useState<Record<string, boolean>>({});
+
+    const toggleCustomMode = (id: number, key: string) => {
+        const uniqueKey = `${id}-${key}`;
+        setCustomModes((prev) => ({
+            ...prev,
+            [uniqueKey]: !prev[uniqueKey]
+        }));
+    };
 
     const isFinalStep = currentStep === interviewData.length;
     // If we are at the final step, currentQuestion is undefined, so we guard against it.
@@ -190,35 +199,67 @@ export default function InterviewBuilder() {
 
                 {/* Options Selection */}
                 <div className="space-y-6">
-                    {Object.entries(currentQuestion.options).map(([key, options]) => (
-                        <div key={key} className="space-y-3">
-                            <p className="text-sm font-semibold text-gray-400 flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
-                                Select <span className="text-white">{key}</span>:
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                                {(options as string[]).map((option) => {
-                                    const currentAnswers = answers[currentQuestion.id] || {};
-                                    const isSelected = currentAnswers[key] === option;
-                                    return (
+                    {Object.entries(currentQuestion.options).map(([key, options]) => {
+                        const uniqueKey = `${currentQuestion.id}-${key}`;
+                        const isCustomMode = customModes[uniqueKey];
+                        const currentAnswers = answers[currentQuestion.id] || {};
+                        const currentValue = currentAnswers[key] || "";
+
+                        return (
+                            <div key={key} className="space-y-3">
+                                <p className="text-sm font-semibold text-gray-400 flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
+                                    {isCustomMode ? `Type your ${key}:` : `Select ${key}:`}
+                                </p>
+
+                                {isCustomMode ? (
+                                    <div className="flex gap-2 animate-in fade-in duration-300">
+                                        <input
+                                            type="text"
+                                            value={currentValue}
+                                            onChange={(e) => handleSelect(currentQuestion.id, key, e.target.value)}
+                                            placeholder={`Type your custom ${key.toLowerCase()}...`}
+                                            className="flex-1 bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all placeholder:text-gray-500"
+                                            autoFocus
+                                        />
                                         <button
-                                            key={option}
-                                            onClick={() => handleSelect(currentQuestion.id, key, option)}
-                                            className={`
-                                        px-4 py-2 rounded-lg text-sm transition-all duration-200 border text-left
-                                        ${isSelected
-                                                    ? "bg-accent text-black border-accent font-semibold shadow-[0_0_15px_rgba(217,70,239,0.4)] transform scale-105"
-                                                    : "bg-white/5 text-gray-400 border-white/5 hover:bg-white/10 hover:border-white/10 hover:text-white"
-                                                }
-                                    `}
+                                            onClick={() => toggleCustomMode(currentQuestion.id, key)}
+                                            className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm border border-gray-700 transition-colors"
                                         >
-                                            {option}
+                                            List
                                         </button>
-                                    );
-                                })}
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-wrap gap-2">
+                                        {(options as string[]).map((option) => {
+                                            const isSelected = currentValue === option;
+                                            return (
+                                                <button
+                                                    key={option}
+                                                    onClick={() => handleSelect(currentQuestion.id, key, option)}
+                                                    className={`
+                                                px-4 py-2 rounded-lg text-sm transition-all duration-200 border text-left
+                                                ${isSelected
+                                                            ? "bg-accent text-black border-accent font-semibold shadow-[0_0_15px_rgba(217,70,239,0.4)] transform scale-105"
+                                                            : "bg-white/5 text-gray-400 border-white/5 hover:bg-white/10 hover:border-white/10 hover:text-white"
+                                                        }
+                                            `}
+                                                >
+                                                    {option}
+                                                </button>
+                                            );
+                                        })}
+                                        <button
+                                            onClick={() => toggleCustomMode(currentQuestion.id, key)}
+                                            className="px-4 py-2 rounded-lg text-sm transition-all duration-200 border text-left bg-white/5 text-accent border-accent/20 hover:bg-accent/10 hover:border-accent hover:shadow-[0_0_10px_rgba(217,70,239,0.2)]"
+                                        >
+                                            ✏️ Other...
+                                        </button>
+                                    </div>
+                                )}
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {/* Navigation */}
